@@ -94,14 +94,22 @@ function injectButton() {
     btn.disabled = true;
 
     try {
-      // Corrected Model: gemini-1.5-flash
+      // Model URL
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
       
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `Act as an expert prompt engineer. Improve and Make the promt Detailed for better AI results. Return ONLY the improved prompt text:\n\n${original}` }] }]
+          contents: [{ 
+            parts: [{ 
+              text: `Act as an expert prompt engineer. Improve and Make the prompt Detailed for better AI results. 
+              Return ONLY the improved prompt text. 
+              IMPORTANT: Do not use any markdown formatting (like **bolding**). 
+              Do not use forward slashes (/) in your response. 
+              The response must be plain text only.\n\n${original}` 
+            }] 
+          }]
         })
       });
 
@@ -115,7 +123,10 @@ function injectButton() {
 
       if (!enhanced) throw new Error("No response from Gemini");
 
-      setPrompt(input, enhanced.trim());
+      // Final cleanup just in case the AI ignores instructions
+      const cleanedText = enhanced.replace(/\*\*/g, '').replace(/\//g, '').trim();
+
+      setPrompt(input, cleanedText);
     } catch (err) {
       console.error(err);
       alert("Enhancement failed: " + err.message);

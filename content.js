@@ -8,6 +8,24 @@ function getInputBox() {
   return null;
 }
 
+// Get text
+function getPrompt(input) {
+  if (input.tagName === "TEXTAREA") {
+    return input.value;
+  } else {
+    return input.innerText;
+  }
+}
+
+// Set text
+function setPrompt(input, text) {
+  if (input.tagName === "TEXTAREA") {
+    input.value = text;
+  } else {
+    input.innerText = text;
+  }
+}
+
 function injectButton() {
   const input = getInputBox();
   if (!input) return;
@@ -18,23 +36,26 @@ function injectButton() {
   btn.innerText = "✨ Enhance";
   btn.id = "enhance-btn";
 
-  // Better styling
   btn.style.display = "block";
   btn.style.margin = "8px 0";
   btn.style.padding = "6px 12px";
-  btn.style.borderRadius = "6px";
-  btn.style.border = "1px solid #ccc";
-  btn.style.background = "#fff";
   btn.style.cursor = "pointer";
 
-  // Find a stable container
   const container = input.closest("form") || input.parentElement;
-
-  // Insert button ABOVE container
   container.parentElement.insertBefore(btn, container);
 
   btn.onclick = () => {
-    alert("Button working ✅");
+    const original = getPrompt(input);
+
+    if (!original.trim()) {
+      alert("Type something first");
+      return;
+    }
+
+    // 🔥 Mock enhancement (we’ll replace with Gemini later)
+    const enhanced = `Act as an expert.\n\nImprove this prompt:\n${original}\n\nProvide a clear, structured, and detailed response.`;
+
+    setPrompt(input, enhanced);
   };
 }
 

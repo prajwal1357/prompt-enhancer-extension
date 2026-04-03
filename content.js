@@ -1,7 +1,16 @@
-function injectButton() {
-  const textarea = document.querySelector("textarea");
+function getInputBox() {
+  let el = document.querySelector("textarea");
+  if (el) return el;
 
-  if (!textarea) return;
+  el = document.querySelector('[contenteditable="true"]');
+  if (el) return el;
+
+  return null;
+}
+
+function injectButton() {
+  const input = getInputBox();
+  if (!input) return;
 
   if (document.getElementById("enhance-btn")) return;
 
@@ -9,16 +18,24 @@ function injectButton() {
   btn.innerText = "✨ Enhance";
   btn.id = "enhance-btn";
 
-  btn.style.marginBottom = "8px";
-  btn.style.padding = "6px 10px";
+  // Better styling
+  btn.style.display = "block";
+  btn.style.margin = "8px 0";
+  btn.style.padding = "6px 12px";
+  btn.style.borderRadius = "6px";
+  btn.style.border = "1px solid #ccc";
+  btn.style.background = "#fff";
   btn.style.cursor = "pointer";
 
-  textarea.parentElement.insertBefore(btn, textarea);
+  // Find a stable container
+  const container = input.closest("form") || input.parentElement;
+
+  // Insert button ABOVE container
+  container.parentElement.insertBefore(btn, container);
 
   btn.onclick = () => {
     alert("Button working ✅");
   };
 }
 
-// Run repeatedly (AI sites are dynamic)
 setInterval(injectButton, 2000);

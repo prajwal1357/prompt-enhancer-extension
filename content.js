@@ -1,50 +1,80 @@
+console.log("content script loaded");
+
 function getInputBox() {
-  let el = document.querySelector("textarea");
+  // Priority 1: Check for contenteditable (ChatGPT/Claude/Gemini)
+  let el = document.querySelector('[contenteditable="true"]');
   if (el) return el;
 
-  el = document.querySelector('[contenteditable="true"]');
-  if (el) return el;
-
-  return null;
+  // Priority 2: Standard textareas
+  return document.querySelector("textarea");
 }
 
-// Get text
 function getPrompt(input) {
-  if (input.tagName === "TEXTAREA") {
-    return input.value;
-  } else {
-    return input.innerText;
-  }
+  return input.tagName === "TEXTAREA" ? input.value : input.innerText;
 }
 
-// Set text
 function setPrompt(input, text) {
   if (input.tagName === "TEXTAREA") {
-    input.value = text;
+    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set;
+    nativeSetter.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   } else {
-    input.innerText = text;
+    // For ContentEditable (ChatGPT/Claude)
+    input.focus();
+    document.execCommand('selectAll', false, null);
+    document.execCommand('insertText', false, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   }
 }
 
 function injectButton() {
   const input = getInputBox();
-  if (!input) return;
-
-  if (document.getElementById("enhance-btn")) return;
+  if (!input || document.getElementById("enhance-btn")) return;
 
   const btn = document.createElement("button");
   btn.innerText = "✨ Enhance";
   btn.id = "enhance-btn";
 
-  btn.style.display = "block";
-  btn.style.margin = "8px 0";
-  btn.style.padding = "6px 12px";
-  btn.style.cursor = "pointer";
+  // Modern Styling
+  Object.assign(btn.style, {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "6px",
+    marginBottom: "12px",
+    padding: "8px 18px",
+    borderRadius: "20px",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+    background: "linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(139, 92, 246, 0.95))",
+    backdropFilter: "blur(10px)",
+    color: "#ffffff",
+    cursor: "pointer",
+    fontWeight: "600",
+    fontSize: "14px",
+    fontFamily: "'Inter', -apple-system, sans-serif",
+    zIndex: "9999",
+    boxShadow: "0 4px 15px rgba(59, 130, 246, 0.3)",
+    transition: "all 0.3s ease",
+    textShadow: "0 1px 2px rgba(0,0,0,0.1)"
+  });
 
-  const container = input.closest("form") || input.parentElement;
-  container.parentElement.insertBefore(btn, container);
+  btn.onmouseover = () => {
+    btn.style.transform = "translateY(-2px)";
+    btn.style.boxShadow = "0 6px 20px rgba(139, 92, 246, 0.4)";
+    btn.style.background = "linear-gradient(135deg, rgba(59, 130, 246, 1), rgba(139, 92, 246, 1))";
+  };
+  
+  btn.onmouseout = () => {
+    btn.style.transform = "translateY(0)";
+    btn.style.boxShadow = "0 4px 15px rgba(59, 130, 246, 0.3)";
+    btn.style.background = "linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(139, 92, 246, 0.95))";
+  };
 
-  btn.onclick = async () => {
+  // Position: Directly above the input box
+  input.parentNode.insertBefore(btn, input);
+
+  btn.onclick = async (e) => {
+    e.preventDefault();
     const original = getPrompt(input);
 
     if (!original.trim()) {
@@ -59,31 +89,25 @@ function injectButton() {
       return;
     }
 
+    const originalText = btn.innerText;
     btn.innerText = "✨ Enhancing...";
     btn.disabled = true;
 
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=${geminiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `Act as an expert prompt engineer. Improve this prompt:\n\n${original}`,
-                  },
-                ],
-              },
-            ],
-          }),
-        },
-      );
+      // Corrected Model: gemini-1.5-flash
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
+      
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `Act as an expert prompt engineer. Improve this prompt for better AI results. Return ONLY the improved prompt text:\n\n${original}` }] }]
+        })
+      });
 
       if (!res.ok) {
-        throw new Error(`API error: ${res.status} ${res.statusText}`);
+        const errorData = await res.json();
+        throw new Error(errorData.error?.message || `API error: ${res.status}`);
       }
 
       const data = await res.json();
@@ -91,14 +115,16 @@ function injectButton() {
 
       if (!enhanced) throw new Error("No response from Gemini");
 
-      setPrompt(input, enhanced);
+      setPrompt(input, enhanced.trim());
     } catch (err) {
+      console.error(err);
       alert("Enhancement failed: " + err.message);
     } finally {
-      btn.innerText = "✨ Enhance";
+      btn.innerText = originalText;
       btn.disabled = false;
     }
   };
 }
 
-setInterval(injectButton, 2000);
+// Check more frequently initially, then settle down
+setInterval(injectButton, 1000);

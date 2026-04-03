@@ -41,7 +41,7 @@ function injectButton() {
     alignItems: "center",
     justifyContent: "center",
     gap: "6px",
-    marginBottom: "12px",
+    margin: " 8px 5px",
     padding: "8px 18px",
     borderRadius: "20px",
     border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -101,7 +101,7 @@ function injectButton() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `Act as an expert prompt engineer. Improve this prompt for better AI results. Return ONLY the improved prompt text:\n\n${original}` }] }]
+          contents: [{ parts: [{ text: `Act as an expert prompt engineer. Improve and Make the promt Detailed for better AI results. Return ONLY the improved prompt text:\n\n${original}` }] }]
         })
       });
 
